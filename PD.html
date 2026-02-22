@@ -1,0 +1,624 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <user username="abhi" password="2010" roles="tomcat"/>
+
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Personal Dashboard — Self Track & Timetable</title>
+<style>
+  :root{
+    --bg:#f4f7fb; --card:#fff; --text:#222; --muted:#666; --accent:#2563eb;
+    --glass: rgba(255,255,255,0.6);
+  }
+  [data-theme="dark"]{
+    --bg:#0b1220; --card:#0f1724; --text:#e6eef8; --muted:#9fb0d6; --accent:#3b82f6;
+    --glass: rgba(255,255,255,0.03);
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial;
+    background: linear-gradient(180deg, var(--bg), #eef5ff 80%);
+    color:var(--text); padding:18px; -webkit-font-smoothing:antialiased;
+  }
+  body{background: linear-gradient(#A8E6CE 20%, #DCEDC2 20%, #FFD3B5 20%, #FFAAA6 20%, #FF8C94 20%)
+      }
+    .content {padding: 50px;
+    text-align: center;}
+  header{display:flex;gap:12px;align-items:center; justify-content:space-between; margin-bottom:16px}
+  header h1{font-size:20px;margin:0}
+  .controls{display:flex;gap:8px;align-items:center}
+  button, .btn{
+    border:0; padding:8px 10px; border-radius:8px; cursor:pointer; background:var(--accent); color:white;
+    font-weight:600; font-size:13px;
+  }
+  .secondary{background:transparent;color:var(--accent); border:1px solid rgba(0,0,0,0.06); padding:7px 10px}
+  .grid{display:grid;grid-template-columns: 1fr 360px; gap:16px; align-items:start}
+  .col{background:var(--card); padding:14px; border-radius:12px; box-shadow:0 6px 18px rgba(16,24,40,0.06)}
+  .small{font-size:13px;color:var(--muted)}
+  .section-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+  /* Tasks */
+  #tasksList{display:flex;flex-direction:column; gap:8px; max-height:320px; overflow:auto; padding-right:6px}
+  .task-row{display:flex;gap:8px;align-items:center;padding:8px;border-radius:8px;background:linear-gradient(180deg, rgba(0,0,0,0.02), transparent); }
+  .task-row input[type="checkbox"]{width:18px;height:18px}
+  .task-row .task-text{flex:1; word-break:break-word}
+  .task-row .trash{background:transparent;border:0;color:var(--muted);font-weight:700; cursor:pointer}
+  .progress-wrap{height:14px;background:linear-gradient(180deg,#fff,rgba(0,0,0,0.02));border-radius:999px;overflow:hidden;border:1px solid rgba(0,0,0,0.06)}
+  .progress-bar{height:100%; width:0%; background:linear-gradient(90deg,var(--accent), #60a5fa)}
+  /* Timetable */
+  .tt-grid{display:grid;grid-template-columns:80px 1fr 60px; gap:20px; align-items:center}
+  .tt-row{display:contents}
+  input[type=time], select, input[type=text], textarea{padding:8px;border-radius:8px;border:1px solid rgba(0,0,0,0.08); width:100%; background:transparent; color:var(--text)}
+  .muted{color:var(--muted); font-size:13px}
+  .mini{font-size:12px;padding:6px 8px}
+  /* Mood */
+  .moods{display:flex;gap:6px}
+  .mood-btn{padding:8px 10px;border-radius:10px;border:1px solid rgba(0,0,0,0.06);cursor:pointer;background:transparent}
+  /* Pomodoro */
+  .timer{font-size:30px;font-weight:700;text-align:center;padding:12px 0}
+  .center{display:flex;justify-content:center;gap:8px}
+  footer{margin-top:18px; font-size:13px; color:var(--muted)}
+  .tools{display:flex;gap:8px;flex-wrap:wrap}
+  .quote{font-weight:600; margin-bottom:8px}
+  .bg-image{height:120px;border-radius:10px;background-size:cover;background-position:center;margin-bottom:12px; filter:contrast(1.05) saturate(1.1);}
+  .right-col .col{margin-bottom:12px}
+  .small-muted{font-size:12px;color:var(--muted); text-align: center;}
+  @media (max-width:980px){
+    .grid{grid-template-columns:1fr; }
+    .right-col{order:-1}
+  }
+</style>
+</head>
+<body>
+<header>
+
+  <div>
+    
+    <h1>Personal Dashboard</h1>
+    <div class="small muted">Track habits • plan your day • build streaks</div>
+    
+  </div>
+  <div class="controls">
+    <button id="toggleTheme" class="secondary mini">Toggle Theme</button>
+    <button id="exportPDF" class="mini">Export (Print / PDF)</button>
+    <button id="backupBtn" class="mini secondary">Backup</button>
+    <input id="restoreFile" type="file" accept="application/json" style="display:none" />
+    <button id="restoreBtn" class="mini secondary">Restore</button>
+  </div>
+</header>
+
+<div class="grid">
+  <!-- LEFT / MAIN -->
+  <div>
+    <div class="col">
+      <div class="section-title">
+        <div>
+          <div class="small-muted">Daily Inspiration</div>
+          <div class="quote" id="quoteText">Loading quote…</div>
+          <div class="small-muted" id="quoteAuthor"></div>
+        </div>
+        <div style="text-align:right">
+          <button id="newQuote" class="mini">New</button>
+        </div>
+      </div>
+      <div class="bg-image" id="bgImage" title="Inspiration image (changes daily)"></div>
+      <div style="display:flex;gap:10px;align-items:center">
+        <div style="flex:1">
+          <div class="small-muted">Today's Goals / Habits</div>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <input id="newTaskInput" placeholder="Add habit or task (e.g., Study SST 1hr)" />
+            <button id="addTaskBtn" class="mini">Add</button>
+          </div>
+        </div>
+        <div style="width:220px">
+          <div class="small-muted">Completion</div>
+          <div style="margin-top:8px" class="progress-wrap"><div id="progressBar" class="progress-bar"></div></div>
+          <div class="small-muted" style="margin-top:6px" id="progressText">0 / 0</div>
+        </div>
+      </div>
+
+      <div id="tasksList" style="margin-top:12px"></div>
+    </div>
+
+    <div class="col" style="margin-top:12px">
+      <div class="section-title">
+        <div><div class="small-muted">Daily Timetable</div><div class="small">Add slots to compute total study hours automatically</div></div>
+        <div><button id="addSlot" class="mini">+ Slot</button> <button id="clearSlots" class="mini secondary">Clear</button></div>
+      </div>
+
+      <div style="display:flex;gap:20px;margin-bottom:50px;align-items:center">
+        <div style="flex:1">
+          <div class="tt-grid" style="grid-template-columns:80px 1fr 30px">
+            <strong>Start</strong><strong>Activity</strong><strong>End</strong>
+          </div>
+        </div>
+      </div>
+
+      <div id="slotsContainer" style="display:flex;flex-direction:column;gap:50px"></div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px">
+        <div>
+          <div class="small-muted">Calculated study hours today</div>
+          <div id="studyHours" style="font-weight:700">0.0 h</div>
+        </div>
+        <div>
+          <div class="small-muted">Streak</div>
+          <div id="streakCount" style="font-weight:700">0 days</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col" style="margin-top:12px">
+      <div class="section-title">
+        <div><div class="small-muted">Mood Tracker</div><div class="small">Select mood — saved per day</div></div>
+        <div><button id="viewMoodHistory" class="mini secondary">History</button></div>
+      </div>
+
+      <div class="moods" style="margin-bottom:10px">
+        <button class="mood-btn" data-val="5">😄 Great</button>
+        <button class="mood-btn" data-val="4">🙂 Good</button>
+        <button class="mood-btn" data-val="3">😐 Okay</button>
+        <button class="mood-btn" data-val="2">☹️ Low</button>
+        <button class="mood-btn" data-val="1">😢 Bad</button>
+      </div>
+      <div class="small-muted">Today's mood: <span id="todayMood">—</span></div>
+    </div>
+
+    <div class="col" style="margin-top:12px">
+      <div class="section-title">
+        <div><div class="small-muted">Pomodoro Focus Timer</div><div class="small">Work/Break cycles (25/4)</div></div>
+        <div><div class="small-muted">Status: <span id="pomStatus">Idle</span></div></div>
+      </div>
+
+      <div class="timer" id="timerDisplay">25:00</div>
+      <div class="center">
+        <button id="startPom" class="mini">Start</button>
+        <button id="stopPom" class="mini secondary">Stop</button>
+        <button id="resetPom" class="mini secondary">Reset</button>
+      </div>
+      <div class="small-muted" style="margin-top:10px">Completed sessions today: <span id="pomCount">0</span></div>
+    </div>
+  </div>
+
+  <!-- RIGHT / SIDE -->
+  <div class="right-col">
+    <div class="col">
+      <div class="small-muted">Quick Stats</div>
+      <div style="display:flex;gap:12px;margin-top:12px">
+        <div style="flex:1">
+          <div class="small-muted">Tasks</div>
+          <div id="statTasks" style="font-weight:700">0</div>
+        </div>
+        <div style="flex:1">
+          <div class="small-muted">Done</div>
+          <div id="statDone" style="font-weight:700">0</div>
+        </div>
+      </div>
+
+      <hr style="margin:12px 0;border:none;border-top:1px solid rgba(0,0,0,0.06)">
+
+      <div class="small-muted">Quick Tools</div>
+      <div class="tools" style="margin-top:8px">
+        <button id="clearAll" class="mini secondary">Clear All Data</button>
+        <button id="importSample" class="mini">Load Sample</button>
+      </div>
+
+      <hr style="margin:12px 0;border:none;border-top:1px solid rgba(0,0,0,0.06)">
+      <div class="small-muted">How to export</div>
+      <div class="small" style="margin-top:6px">Use <strong>Export (Print / PDF)</strong> to save a printable snapshot via browser Print → Save as PDF.</div>
+    </div>
+
+    <div class="col" style="margin-top:12px">
+      <div class="small-muted">Tips</div>
+      <ul style="margin-top:8px">
+        <li class="small">Set 3–5 daily priorities. Finish them before smaller tasks.</li>
+        <li class="small">Use Pomodoro: 25m focus, 5m break; after 4 sessions take longer break.</li>
+        <li class="small">Keep streak criterion realistic (e.g., 60–70% completion).</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div>Data saved locally in your browser. Works offline. Created for daily tracking and study planning.</div>
+</footer>
+
+<script>
+/* ---------- Utilities ---------- */
+const todayKey = () => {
+  const d = new Date();
+  return d.toISOString().slice(0,10); // YYYY-MM-DD
+};
+
+function saveAll(){
+  const data = {
+    tasks,
+    slots,
+    moods,
+    pomodoro,
+    streakDates,
+    settings
+  };
+  localStorage.setItem("dash:v1", JSON.stringify(data));
+}
+
+function loadAll(){
+  const raw = localStorage.getItem("dash:v1");
+  if(!raw) return;
+  try{
+    const data = JSON.parse(raw);
+    if(data.tasks) tasks = data.tasks;
+    if(data.slots) slots = data.slots;
+    if(data.moods) moods = data.moods;
+    if(data.pomodoro) pomodoro = data.pomodoro;
+    if(data.streakDates) streakDates = data.streakDates;
+    if(data.settings) settings = data.settings;
+  }catch(e){ console.warn("load failed", e) }
+}
+
+/* ---------- State ---------- */
+let tasks = []; // {id, text, done, created}
+let slots = []; // {id,start, end, activity}
+let moods = {}; // { 'YYYY-MM-DD': score }
+let streakDates = []; // ['YYYY-MM-DD', ...]
+let pomodoro = { completedToday:0 };
+let settings = { theme: localStorage.getItem("dash-theme") || "light" };
+
+/* ---------- Theme ---------- */
+function applyTheme(){
+  document.documentElement.setAttribute("data-theme", settings.theme === "dark" ? "dark" : "light");
+  localStorage.setItem("dash-theme", settings.theme);
+}
+document.getElementById("toggleTheme").addEventListener("click", ()=>{
+  settings.theme = settings.theme === "dark" ? "light" : "dark";
+  applyTheme(); saveAll();
+});
+applyTheme();
+
+/* ---------- Quotes & background ---------- */
+const QUOTES = [
+  {q:"Push yourself because no one will do it for you.", a:""},
+  {q:"Small progress is still progress.", a:""},
+  {q:"One day or day one — you decide.", a:""},
+  {q:"Consistency beats intensity.", a:""},
+  {q:"Your future depends on what you do today.", a:""},
+  {q:"Focus on being productive instead of busy.", a:""}
+];
+function showQuote(qobj){
+  document.getElementById("quoteText").textContent = qobj.q;
+  document.getElementById("quoteAuthor").textContent = qobj.a || "";
+  // simple daily background selection based on date
+  const idx = new Date().getDate() % 6;
+  const imgs = [
+    'linear-gradient(90deg, rgba(37,99,235,0.12), rgba(96,165,250,0.06))',
+    'linear-gradient(90deg, rgba(16,185,129,0.06), rgba(6,95,70,0.02))',
+    'linear-gradient(90deg, rgba(245,158,11,0.06), rgba(250,204,21,0.02))',
+    'linear-gradient(90deg, rgba(124,58,237,0.06), rgba(199,210,254,0.02))',
+    'linear-gradient(90deg, rgba(239,68,68,0.06), rgba(254,202,202,0.02))',
+    'linear-gradient(90deg, rgba(14,165,233,0.06), rgba(224,242,254,0.02))'
+  ];
+  document.getElementById("bgImage").style.background = imgs[idx] + ', linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.02))';
+}
+document.getElementById("newQuote").addEventListener("click", ()=>{
+  showQuote(QUOTES[Math.floor(Math.random()*QUOTES.length)]);
+});
+showQuote(QUOTES[new Date().getDate() % QUOTES.length]);
+
+/* ---------- Tasks UI ---------- */
+const tasksListEl = document.getElementById("tasksList");
+const newTaskInput = document.getElementById("newTaskInput");
+document.getElementById("addTaskBtn").addEventListener("click", ()=>{ addTaskFromInput(); });
+newTaskInput.addEventListener("keydown", e=>{ if(e.key==='Enter') addTaskFromInput(); });
+
+function addTaskFromInput(){
+  const v = newTaskInput.value.trim();
+  if(!v) return;
+  tasks.push({id:Date.now()+Math.random(), text:v, done:false, created:Date.now()});
+  newTaskInput.value="";
+  renderTasks(); updateStats(); saveAll(); evaluateStreak();
+}
+
+function renderTasks(){
+  tasksListEl.innerHTML = "";
+  tasks.forEach(t=>{
+    const row = document.createElement("div");
+    row.className = "task-row";
+    row.innerHTML = `
+      <input type="checkbox" ${t.done ? "checked":""} data-id="${t.id}" />
+      <div class="task-text" ${t.done ? 'style="text-decoration:line-through;opacity:0.7"':''}>${escapeHtml(t.text)}</div>
+      <button class="trash" data-id="${t.id}">✕</button>
+    `;
+    tasksListEl.appendChild(row);
+  });
+  // events
+  tasksListEl.querySelectorAll('input[type="checkbox"]').forEach(cb=>{
+    cb.addEventListener("change", e=>{
+      const id = Number(e.target.getAttribute("data-id"));
+      const t = tasks.find(x=>x.id===id); if(!t) return;
+      t.done = e.target.checked;
+      renderTasks(); updateStats(); saveAll(); evaluateStreak();
+    });
+  });
+  tasksListEl.querySelectorAll('.trash').forEach(btn=>{
+    btn.addEventListener("click", e=>{
+      const id = Number(e.target.getAttribute("data-id"));
+      tasks = tasks.filter(x=>x.id!==id); renderTasks(); updateStats(); saveAll(); evaluateStreak();
+    });
+  });
+  updateProgress();
+}
+
+function updateProgress(){
+  const total = tasks.length;
+  const done = tasks.filter(t=>t.done).length;
+  const pct = total === 0 ? 0 : Math.round(done/total*100);
+  document.getElementById("progressBar").style.width = pct + "%";
+  document.getElementById("progressText").textContent = `${done} / ${total} (${pct}%)`;
+  document.getElementById("statTasks").textContent = total;
+  document.getElementById("statDone").textContent = done;
+}
+
+function updateStats(){
+  updateProgress();
+}
+
+function escapeHtml(s){ return s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'); }
+
+/* ---------- Timetable (slots) ---------- */
+const slotsContainer = document.getElementById("slotsContainer");
+document.getElementById("addSlot").addEventListener("click", ()=>{ addSlot(); });
+document.getElementById("clearSlots").addEventListener("click", ()=>{ if(confirm("Clear all slots?")){ slots=[]; renderSlots(); saveAll(); } });
+
+function addSlot(slot){
+  const s = slot || {id:Date.now()+Math.random(), start:"07:00", end:"08:00", activity:"Study"};
+  slots.push(s);
+  renderSlots(); saveAll(); calcStudyHours(); evaluateStreak();
+}
+
+function renderSlots(){
+  slotsContainer.innerHTML = "";
+  slots.forEach(s=>{
+    const wrapper = document.createElement("div");
+    wrapper.className = "tt-row";
+    wrapper.innerHTML = `
+      <div class="tt-grid" style="grid-template-columns:80px 1fr 60px; gap:8px;">
+        <input type="time" class="slot-start" value="${s.start}" data-id="${s.id}" />
+        <input type="text" class="slot-activity" value="${escapeHtml(s.activity)}" data-id="${s.id}" />
+        <input type="time" class="slot-end" value="${s.end}" data-id="${s.id}" />
+        <div style="grid-column:1 / span 3; display:flex; justify-content:flex-end; gap:6px; margin-top:4px">
+          <button class="mini" data-id="${s.id}" data-action="moveUp">▲</button>
+          <button class="mini" data-id="${s.id}" data-action="moveDown">▼</button>
+          <button class="mini secondary" data-id="${s.id}" data-action="delete">Delete</button>
+        </div>
+      </div>
+    `;
+    slotsContainer.appendChild(wrapper);
+  });
+
+  // events
+  slotsContainer.querySelectorAll('.slot-start').forEach(el=>{
+    el.addEventListener("change", e=>{
+      const id = Number(e.target.dataset.id); const s = slots.find(x=>x.id===id); if(s) s.start = e.target.value; saveAll(); calcStudyHours(); evaluateStreak();
+    });
+  });
+  slotsContainer.querySelectorAll('.slot-end').forEach(el=>{
+    el.addEventListener("change", e=>{
+      const id = Number(e.target.dataset.id); const s = slots.find(x=>x.id===id); if(s) s.end = e.target.value; saveAll(); calcStudyHours(); evaluateStreak();
+    });
+  });
+  slotsContainer.querySelectorAll('.slot-activity').forEach(el=>{
+    el.addEventListener("input", e=>{
+      const id = Number(e.target.dataset.id); const s = slots.find(x=>x.id===id); if(s) s.activity = e.target.value; saveAll();
+    });
+  });
+  slotsContainer.querySelectorAll('button[data-action]').forEach(b=>{
+    b.addEventListener("click", e=>{
+      const id = Number(b.dataset.id); const action = b.dataset.action;
+      const idx = slots.findIndex(x=>x.id===id);
+      if(idx === -1) return;
+      if(action==="delete"){ slots.splice(idx,1); renderSlots(); saveAll(); calcStudyHours(); evaluateStreak(); }
+      if(action==="moveUp" && idx>0){ const a = slots.splice(idx,1)[0]; slots.splice(idx-1,0,a); renderSlots(); saveAll(); }
+      if(action==="moveDown" && idx<slots.length-1){ const a = slots.splice(idx,1)[0]; slots.splice(idx+1,0,a); renderSlots(); saveAll(); }
+    });
+  });
+}
+
+function timeToMinutes(t){
+  if(!t) return 0;
+  const [hh,mm] = t.split(':').map(Number);
+  return hh*60 + mm;
+}
+function calcStudyHours(){
+  // We'll treat any slot with 'study' (case-insensitive) or 'math' or 'sst' as study; else ignore.
+  let totalMins = 0;
+  slots.forEach(s=>{
+    const st = timeToMinutes(s.start), ed = timeToMinutes(s.end);
+    if(isFinite(st) && isFinite(ed) && ed > st){
+      // simple heuristic: consider all slots as study; you can refine by activity text if needed
+      // We'll count slots where activity contains study|sst|math|science|english as study double-check
+      const act = (s.activity || "").toLowerCase();
+      const minutes = ed - st;
+      const isStudy = /study|sst|math|science|english|revision|practice|read|solve/.test(act);
+      totalMins += isStudy ? minutes : 0;
+    }
+  });
+  const hours = Math.round((totalMins/60)*10)/10;
+  document.getElementById("studyHours").textContent = hours.toFixed(1) + " h";
+  return hours;
+}
+
+/* ---------- Mood ---------- */
+document.querySelectorAll('.mood-btn').forEach(b=>{
+  b.addEventListener("click", ()=>{
+    const val = Number(b.dataset.val);
+    const date = todayKey();
+    moods[date] = val;
+    document.getElementById("todayMood").textContent = moodLabel(val);
+    saveAll(); evaluateStreak();
+  });
+});
+function moodLabel(v){
+  if(v>=5) return "Great";
+  if(v===4) return "Good";
+  if(v===3) return "Okay";
+  if(v===2) return "Low";
+  return "Bad";
+}
+document.getElementById("viewMoodHistory").addEventListener("click", ()=>{
+  const entries = Object.entries(moods).sort((a,b)=>b[0].localeCompare(a[0]));
+  const lines = entries.slice(0,10).map(([d,v])=>`${d} — ${moodLabel(v)} (${v})`).join("\n");
+  alert(lines || "No mood history yet.");
+});
+
+/* ---------- Pomodoro ---------- */
+let pomState = { running:false, secondsLeft:25*60, break:false, intervalId:null };
+const timerDisplay = document.getElementById("timerDisplay");
+const pomStatus = document.getElementById("pomStatus");
+document.getElementById("startPom").addEventListener("click", ()=>{ startPom(); });
+document.getElementById("stopPom").addEventListener("click", ()=>{ stopPom(); });
+document.getElementById("resetPom").addEventListener("click", ()=>{ resetPom(); });
+
+function formatTime(sec){
+  const m = Math.floor(sec/60).toString().padStart(2,'0');
+  const s = (sec%60).toString().padStart(2,'0');
+  return m+":"+s;
+}
+function startPom(){
+  if(pomState.running) return;
+  pomState.running = true;
+  pomState.intervalId = setInterval(()=>{
+    pomState.secondsLeft--;
+    timerDisplay.textContent = formatTime(pomState.secondsLeft);
+    if(pomState.secondsLeft <= 0){
+      // switch between work and break
+      clearInterval(pomState.intervalId);
+      pomState.running = false;
+      if(!pomState.break){
+        // finished work
+        pomodoro.completedToday = (pomodoro.completedToday || 0) + 1;
+        document.getElementById("pomCount").textContent = pomodoro.completedToday;
+        // auto-start break
+        pomState.break = true;
+        pomState.secondsLeft = 4*60;
+        pomStatus.textContent = "Break";
+        startPom();
+      }else{
+        // finished break -> reset to work
+        pomState.break = false;
+        pomState.secondsLeft = 25*60;
+        pomStatus.textContent = "Idle";
+        saveAll();
+      }
+    }
+  }, 1000);
+  pomStatus.textContent = pomState.break ? "Break (running)" : "Work (running)";
+}
+
+function stopPom(){
+  if(pomState.intervalId) clearInterval(pomState.intervalId);
+  pomState.running = false;
+  pomStatus.textContent = "Stopped";
+  saveAll();
+}
+
+function resetPom(){
+  stopPom();
+  pomState.break = false;
+  pomState.secondsLeft = 25*60;
+  timerDisplay.textContent = formatTime(pomState.secondsLeft);
+  pomStatus.textContent = "Idle";
+}
+
+/* ---------- Streak logic ---------- */
+function evaluateStreak(){
+  // We'll consider a day successful if tasks completion >= 60% OR study hours >= 1.0
+  const date = todayKey();
+  const total = tasks.length;
+  const done = tasks.filter(t=>t.done).length;
+  const pct = total===0?0:done/total;
+  const hours = calcStudyHours();
+  const success = (total>0 && pct >= 0.6) || (hours >= 1.0) || (moods[date] >= 4);
+  // if success and today's date not recorded, add
+  if(success){
+    if(!streakDates.includes(date)) streakDates.push(date);
+  }else{
+    // do not remove historical data if user fails; keep record as-is
+  }
+  // compute continuous streak ending today
+  streakDates = Array.from(new Set(streakDates)).sort();
+  let streak = 0;
+  const today = new Date();
+  for(let i=0;;i++){
+    const d = new Date(today);
+    d.setDate(d.getDate() - i);
+    const key = d.toISOString().slice(0,10);
+    if(streakDates.includes(key)) streak++; else break;
+  }
+  document.getElementById("streakCount").textContent = streak + " days";
+  saveAll();
+}
+
+/* ---------- Backup & Restore ---------- */
+document.getElementById("backupBtn").addEventListener("click", ()=>{
+  const payload = JSON.stringify({ tasks, slots, moods, streakDates, pomodoro, settings }, null, 2);
+  const blob = new Blob([payload], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = 'dashboard-backup.json'; a.click();
+  URL.revokeObjectURL(url);
+});
+document.getElementById("restoreBtn").addEventListener("click", ()=> document.getElementById("restoreFile").click());
+document.getElementById("restoreFile").addEventListener("change", (ev)=>{
+  const f = ev.target.files[0]; if(!f) return;
+  const reader = new FileReader(); reader.onload = e=>{
+    try{
+      const data = JSON.parse(e.target.result);
+      if(confirm("This will replace your current local data. Continue?")){
+        tasks = data.tasks || []; slots = data.slots || []; moods = data.moods || {}; streakDates = data.streakDates || []; pomodoro = data.pomodoro || {completedToday:0}; settings = data.settings || settings;
+        renderTasks(); renderSlots(); updateStats(); calcStudyHours(); evaluateStreak(); applyTheme(); saveAll();
+        alert("Restore complete.");
+      }
+    }catch(err){ alert("Invalid file."); }
+  }; reader.readAsText(f);
+});
+
+/* ---------- Export to PDF (print) ---------- */
+document.getElementById("exportPDF").addEventListener("click", ()=>{ window.print(); });
+
+/* ---------- Clear All / Import Sample ---------- */
+document.getElementById("clearAll").addEventListener("click", ()=>{
+  if(confirm("Clear ALL local data? This cannot be undone.")){
+    tasks=[]; slots=[]; moods={}; streakDates=[]; pomodoro={completedToday:0}; settings={theme:"light"};
+    saveAll(); renderTasks(); renderSlots(); updateStats(); calcStudyHours(); evaluateStreak(); applyTheme();
+  }
+});
+document.getElementById("importSample").addEventListener("click", ()=>{
+  if(confirm("Load sample data (will add to current)?")){
+    tasks.push({id:1,text:"Study SST chapter 1",done:false,created:Date.now()});
+    tasks.push({id:2,text:"Math practice (30m)",done:false,created:Date.now()});
+    addSlot({id:Date.now()+1, start:"07:00", end:"08:00", activity:"Study - SST"});
+    addSlot({id:Date.now()+2, start:"18:00", end:"19:00", activity:"Math practice"});
+    renderTasks(); renderSlots(); updateStats(); calcStudyHours(); evaluateStreak(); saveAll();
+  }
+});
+
+/* ---------- Initialization: load, render ---------- */
+loadAll();
+renderTasks();
+renderSlots();
+calcStudyHours();
+document.getElementById("todayMood").textContent = moods[todayKey()] ? moodLabel(moods[todayKey()]) : "—";
+document.getElementById("pomCount").textContent = pomodoro.completedToday || 0;
+evaluateStreak();
+
+/* ---------- Helpers for saving on unload ---------- */
+window.addEventListener("beforeunload", saveAll);
+
+/* ---------- small helper to populate UI when tasks/slots changed externally ---------- */
+function refreshAllUI(){ renderTasks(); renderSlots(); updateStats(); calcStudyHours(); }
+</script>
+
+
+
+
+</body>
+</html>
